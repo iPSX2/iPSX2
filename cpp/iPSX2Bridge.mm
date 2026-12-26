@@ -149,6 +149,11 @@ static NSDate* s_lastNVMSaveDate = nil;
     iPSX2_SetSDLFullscreen(enabled ? true : false);
 }
 
++ (void)suppressGamepadUntilRelease {
+    extern std::atomic<bool> s_suppressGamepadRequest;
+    s_suppressGamepadRequest.store(true);
+}
+
 + (nonnull NSString *)buildVersion {
     NSString *ver = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?";
     return [NSString stringWithFormat:@"iPSX2 v%@", ver];

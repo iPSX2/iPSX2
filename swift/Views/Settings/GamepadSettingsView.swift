@@ -58,6 +58,16 @@ struct GamepadSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker("Confirm Button", selection: $settings.confirmButton) {
+                    ForEach(ConfirmButton.allCases) { Text($0.label).tag($0) }
+                }
+            } header: {
+                Text("In-Game Menu")
+            } footer: {
+                Text("The other face button goes back or closes the panel.")
+            }
+
+            Section {
                 ForEach(ps2Buttons) { btn in
                     mappingRow(btn)
                 }

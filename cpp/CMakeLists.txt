@@ -182,7 +182,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         ${CMAKE_SOURCE_DIR}/../swift/Views/BIOSListView.swift
         ${CMAKE_SOURCE_DIR}/../swift/Views/HelpView.swift
         ${CMAKE_SOURCE_DIR}/../swift/Views/GameScreenView.swift
-        ${CMAKE_SOURCE_DIR}/../swift/Views/SaveStateView.swift
+        ${CMAKE_SOURCE_DIR}/../swift/Views/Panel/GamePanelView.swift
+        ${CMAKE_SOURCE_DIR}/../swift/Views/Panel/PanelStyle.swift
+        ${CMAKE_SOURCE_DIR}/../swift/Views/Panel/SaveStatePanelView.swift
         ${CMAKE_SOURCE_DIR}/../swift/Views/MetalGameView.swift
         ${CMAKE_SOURCE_DIR}/../swift/Views/EmulatorView.swift
         ${CMAKE_SOURCE_DIR}/../swift/Views/VirtualControllerView.swift
@@ -204,6 +206,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         ${CMAKE_SOURCE_DIR}/../swift/Models/ScanFolderStore.swift
         ${CMAKE_SOURCE_DIR}/../swift/Models/GameTweaksStore.swift
         ${CMAKE_SOURCE_DIR}/../swift/Models/CheatCollection.swift
+        ${CMAKE_SOURCE_DIR}/../swift/Models/GamepadObserver.swift
         ${CMAKE_SOURCE_DIR}/../swift/Models/EmulatorBridge.swift
         ${CMAKE_SOURCE_DIR}/../swift/Models/SwiftUIHost.swift
         ${CMAKE_SOURCE_DIR}/../swift/Models/AppState.swift

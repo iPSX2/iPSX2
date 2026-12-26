@@ -119,6 +119,7 @@ extern NSString * _Nonnull const iPSX2PatchKeyBuiltIn;            // NSNumber BO
 // VM control
 + (void)requestVMStop;
 + (void)setFullScreen:(BOOL)enabled;
++ (void)suppressGamepadUntilRelease;
 
 // Info
 + (nonnull NSString *)biosName;

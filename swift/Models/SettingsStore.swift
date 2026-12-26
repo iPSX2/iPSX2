@@ -40,6 +40,21 @@ enum OsdCorner: Int, CaseIterable {
 /// [EmuCore/CPU] CoreType (EE: 0 = recompiler, 1 = interpreter) and
 /// [EmuCore/CPU/Recompiler] EnableIOP / EnableVU0 / EnableVU1. The otti83 frontend's
 /// EEMode/IOPMode/... (IV2) keys are not read by this core, so they are not used here.
+/// Which face button confirms actions in the in-game menu panel. The other one goes back.
+enum ConfirmButton: String, CaseIterable, Identifiable {
+    case circle = "circle"
+    case cross = "cross"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .circle: return "Circle"
+        case .cross: return "Cross"
+        }
+    }
+}
+
 enum CpuMode: String, CaseIterable, Identifiable {
     case jit = "jit"
     case interpreter = "interp"
@@ -323,6 +338,14 @@ final class SettingsStore: @unchecked Sendable {
     var padVisible: Bool {
         didSet { iPSX2Bridge.setINIBool("iPSX2/UI", key: "PadVisible", value: padVisible) }
     }
+    /// Confirm button for the in-game panel and its Save States page.
+    var confirmButton: ConfirmButton {
+        didSet { iPSX2Bridge.setINIString("iPSX2/UI", key: "ConfirmButton", value: confirmButton.rawValue) }
+    }
+    /// In-game full-screen toggle state, persisted across sessions.
+    var fullScreen: Bool {
+        didSet { iPSX2Bridge.setINIBool("iPSX2/UI", key: "FullScreen", value: fullScreen) }
+    }
 
     /// The preset to show, reconciled against the position. `OsdPerformancePos` is seeded to
     /// None on a config that does not mention it, so "nothing configured" reads as OFF here and
@@ -416,6 +439,9 @@ final class SettingsStore: @unchecked Sendable {
         padOpacity = iPSX2Bridge.getINIFloat("iPSX2/UI", key: "PadOpacity", defaultValue: 0.6)
         hapticFeedback = iPSX2Bridge.getINIBool("iPSX2/UI", key: "HapticFeedback", defaultValue: true)
         padVisible = iPSX2Bridge.getINIBool("iPSX2/UI", key: "PadVisible", defaultValue: true)
+        confirmButton = ConfirmButton(rawValue: iPSX2Bridge.getINIString(
+            "iPSX2/UI", key: "ConfirmButton", defaultValue: ConfirmButton.circle.rawValue)) ?? .circle
+        fullScreen = iPSX2Bridge.getINIBool("iPSX2/UI", key: "FullScreen", defaultValue: false)
     }
 
     /// Reload ALL settings from INI (call on VM start/stop)
@@ -475,6 +501,9 @@ final class SettingsStore: @unchecked Sendable {
         padOpacity = iPSX2Bridge.getINIFloat("iPSX2/UI", key: "PadOpacity", defaultValue: 0.6)
         hapticFeedback = iPSX2Bridge.getINIBool("iPSX2/UI", key: "HapticFeedback", defaultValue: true)
         padVisible = iPSX2Bridge.getINIBool("iPSX2/UI", key: "PadVisible", defaultValue: true)
+        confirmButton = ConfirmButton(rawValue: iPSX2Bridge.getINIString(
+            "iPSX2/UI", key: "ConfirmButton", defaultValue: ConfirmButton.circle.rawValue)) ?? .circle
+        fullScreen = iPSX2Bridge.getINIBool("iPSX2/UI", key: "FullScreen", defaultValue: false)
     }
 
     /// Set while a preset is writing the whole item set, so nine individual writes do not each

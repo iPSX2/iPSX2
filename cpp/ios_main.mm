@@ -295,10 +295,14 @@ static void VMThreadFunc() {
                 VMState state = VMManager::GetState();
                 if (state == VMState::Stopping || state == VMState::Shutdown)
                     break;
-                if (state == VMState::Running)
+                if (state == VMState::Running) {
                     VMManager::Execute();
-                else
+                } else {
+                    // The CPU thread is the only place queued tasks (resume, stop, settings)
+                    // run; without this a paused VM could never be resumed.
+                    Host::PumpMessagesOnCPUThread();
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                }
             }
 
             Console.WriteLn("[P63] VM run loop exited (state=%d, quit=%d)",
@@ -630,6 +634,9 @@ static bool s_vmThreadCreated = false;               // guarded by s_vmMutex
 // Gamepad button mapping — 16 PS2 buttons → SDL_GamepadButton
 std::atomic<bool> s_captureMode{false};
 std::atomic<int>  s_capturedButton{-1};
+// Set when the in-game panel closes so buttons held during UI use are not fed to the game
+// until they are released.
+std::atomic<bool> s_suppressGamepadRequest{false};
 
 // Default mapping: PS2 index → SDL_GamepadButton
 int s_buttonMap[16] = {
@@ -861,6 +868,7 @@ namespace Host
         // MFi / External gamepad support via SDL3
         {
             static SDL_Gamepad* s_gamepad = nullptr;
+            static uint64_t s_suppressedButtons = 0;
             // Auto-detect: open first available gamepad if not already open
             if (!s_gamepad) {
                 int count = 0;
@@ -877,9 +885,25 @@ namespace Host
                 Console.WriteLn("[Files] MFi gamepad disconnected");
                 SDL_CloseGamepad(s_gamepad);
                 s_gamepad = nullptr;
+                s_suppressedButtons = 0;
             }
             if (s_gamepad) {
                 SDL_UpdateGamepads();
+                // The panel closed with a controller button still down (e.g. Circle on Resume):
+                // consume buttons that are currently held until they are released.
+                if (s_suppressGamepadRequest.exchange(false)) {
+                    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && b < 64; b++) {
+                        if (SDL_GetGamepadButton(s_gamepad, (SDL_GamepadButton)b))
+                            s_suppressedButtons |= (1ull << b);
+                    }
+                }
+                if (s_suppressedButtons != 0) {
+                    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && b < 64; b++) {
+                        if ((s_suppressedButtons & (1ull << b)) &&
+                            !SDL_GetGamepadButton(s_gamepad, (SDL_GamepadButton)b))
+                            s_suppressedButtons &= ~(1ull << b);
+                    }
+                }
                 // Capture mode: detect any pressed button for remapping UI
                 if (s_captureMode.load()) {
                     for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++) {
@@ -904,6 +928,8 @@ namespace Host
                     int sdlBtn = s_buttonMap[i];
                     if (sdlBtn < 0) continue; // analog trigger
                     bool pressed = SDL_GetGamepadButton(s_gamepad, (SDL_GamepadButton)sdlBtn);
+                    if (sdlBtn < 64 && (s_suppressedButtons & (1ull << sdlBtn)))
+                        pressed = false;
                     if (pressed)
                         pad->Set(ps2Buttons[i], 1.0f);
                     else if (!g_touchPadState[ps2Buttons[i]])
@@ -1746,6 +1772,9 @@ static INISettingsInterface* s_settings_interface = nullptr;
                     } else if (state == VMState::Running) {
                         VMManager::Execute();
                     } else {
+                        // The CPU thread is the only place queued tasks (resume, stop, settings)
+                        // run; without this a paused VM could never be resumed.
+                        Host::PumpMessagesOnCPUThread();
                         std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }
                 }

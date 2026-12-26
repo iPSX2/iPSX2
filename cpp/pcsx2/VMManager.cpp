@@ -2207,6 +2207,7 @@ bool VMManager::DoLoadState(const char* filename)
 	if (!SaveState_UnzipFromDisk(filename, &error))
 	{
 		Host::ReportErrorAsync(TRANSLATE_SV("VMManager", "Failed to load save state"), error.GetDescription());
+		Host::OnSaveStateLoaded(filename, false);
 		return false;
 	}
 
@@ -2263,9 +2264,10 @@ bool VMManager::DoSaveState(const char* filename, s32 slot_for_message, bool zip
 	else
 	{
 		ZipSaveState(std::move(elist), std::move(screenshot), std::move(osd_key), filename, slot_for_message);
+		// [iPSX2] Notify only after the file is actually on disk so UI refreshes see the new slot.
+		Host::OnSaveStateSaved(filename);
 	}
 
-	Host::OnSaveStateSaved(filename);
 	MemcardBusy::CheckSaveStateDependency();
 	return true;
 }
@@ -2300,6 +2302,8 @@ void VMManager::ZipSaveStateOnThread(std::unique_ptr<ArchiveEntryList> elist,
 	s32 slot_for_message)
 {
 	ZipSaveState(std::move(elist), std::move(screenshot), std::move(osd_key), filename.c_str(), slot_for_message);
+	// [iPSX2] The save is complete now; notify from the worker so queued saves also refresh the UI.
+	Host::OnSaveStateSaved(filename);
 
 	// remove ourselves from the thread list. if we're joining, we might not be in there.
 	const auto this_id = std::this_thread::get_id();
@@ -2369,6 +2373,7 @@ bool VMManager::LoadState(const char* filename)
 		Host::AddIconOSDMessage("LoadStateFromSlot", ICON_FA_EXCLAMATION_TRIANGLE,
 			fmt::format(TRANSLATE_FS("VMManager", "Failed to load state (Memory card is busy)")),
 			Host::OSD_QUICK_DURATION);
+		Host::OnSaveStateLoaded(filename, false);
 		return false;
 	}
 
@@ -2388,6 +2393,7 @@ bool VMManager::LoadStateFromSlot(s32 slot, bool backup)
 		Host::AddIconOSDMessage("LoadStateFromSlot", ICON_FA_EXCLAMATION_TRIANGLE,
 			fmt::format(TRANSLATE_FS("VMManager", "There is no saved {} in slot {}."), backup ? TRANSLATE("VMManager", "backup state") : "state", slot),
 			Host::OSD_QUICK_DURATION);
+		Host::OnSaveStateLoaded(filename, false);
 		return false;
 	}
 
